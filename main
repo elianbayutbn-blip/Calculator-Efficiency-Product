@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Production Efficiency Calculator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- jsPDF & jsPDF-AutoTable CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e3a8a',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Custom scrollbar for clean industrial table look */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-navy-900 text-white shadow-lg border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-blue-600/20 border border-blue-400/30 flex items-center justify-center text-blue-400 shrink-0">
+                        <i class="fa-solid fa-industry text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">AI-Based Production Efficiency Calculator</h1>
+                            <span class="px-2 py-0.5 text-[11px] font-semibold bg-blue-900/80 text-blue-200 border border-blue-700 rounded-full">
+                                D4 Teknik Mesin Produksi & Perawatan
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Sistem Perhitungan dan Analisis Efisiensi serta Kualitas Produksi</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-300 bg-slate-800/80 px-3 py-2 rounded-lg border border-slate-700 self-start md:self-auto">
+                    <i class="fa-solid fa-microchip text-blue-400"></i>
+                    <span>Mode Analisis: <strong class="text-white">Rule-Based Expert System</strong></span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Notification Banner (Toast / Alert Replacement) -->
+    <div id="notificationBox" class="hidden fixed top-20 right-4 left-4 sm:left-auto sm:w-96 z-50 transition-all duration-300 transform">
+        <div id="notificationContent" class="rounded-xl p-4 shadow-xl border flex items-start gap-3">
+            <i id="notificationIcon" class="fa-solid fa-circle-info mt-0.5 text-lg"></i>
+            <div class="flex-1 text-sm">
+                <p id="notificationTitle" class="font-bold"></p>
+                <p id="notificationMessage" class="mt-0.5 opacity-90"></p>
+            </div>
+            <button onclick="hideNotification()" class="text-current opacity-60 hover:opacity-100 p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm()) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Konfirmasi Hapus Riwayat</h3>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                Apakah Anda yakin ingin menghapus seluruh data riwayat perhitungan pada sesi ini? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="cancelClearBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+                    Batal
+                </button>
+                <button id="confirmClearBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition">
+                    Ya, Hapus Semua
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Top Grid: Input Form (Left) & Quick Guide / Simulation Presets (Right/Top) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Input Form -->
+            <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-navy-900 text-white flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-sliders"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Form Input Data Produksi</h2>
+                                <p class="text-xs text-slate-500">Masukkan parameter aktual lantai produksi</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sample Scenario Buttons -->
+                    <div class="mb-5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                        <p class="text-xs font-semibold text-slate-600 mb-2 flex items-center gap-1.5">
+                            <i class="fa-solid fa-flask text-blue-700"></i> Simulasi Data Pengujian Praktikum:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="loadScenario(1)" class="px-3 py-2 bg-white hover:bg-blue-50 text-navy-800 border border-slate-300 hover:border-blue-400 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs">
+                                <i class="fa-solid fa-play text-blue-600"></i> Isi Data Contoh (Skenario 1)
+                            </button>
+                            <button type="button" onclick="loadScenario(2)" class="px-3 py-2 bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 hover:border-amber-400 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs">
+                                <i class="fa-solid fa-play text-amber-600"></i> Isi Data Skenario 2
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Validation Error Box -->
+                    <div id="formErrorBox" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-1">
+                        <div class="font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-exclamation"></i> Terdapat Kesalahan Input:
+                        </div>
+                        <ul id="formErrorList" class="list-disc list-inside space-y-0.5 pl-1"></ul>
+                    </div>
+
+                    <!-- Form Fields -->
+                    <form id="productionForm" novalidate class="space-y-4">
+                        <div>
+                            <label for="machineName" class="block text-xs font-semibold text-slate-700 mb-1">
+                                Nama Mesin / Lini Produksi <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-gears text-sm"></i>
+                                </span>
+                                <input type="text" id="machineName" placeholder="Contoh: Mesin CNC Bubut A / Lini Assembly 1"
+                                    class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="totalProduced" class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Jumlah Produk Dihasilkan (unit) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="totalProduced" min="1" step="1" placeholder="Contoh: 120"
+                                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            </div>
+
+                            <div>
+                                <label for="defectCount" class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Jumlah Produk Cacat (unit) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="defectCount" min="0" step="1" placeholder="Contoh: 5"
+                                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="standardTime" class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Waktu Standar / Produk (menit) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="standardTime" min="0.01" step="any" placeholder="Contoh: 3"
+                                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            </div>
+
+                            <div>
+                                <label for="actualTime" class="block text-xs font-semibold text-slate-700 mb-1">
+                                    Waktu Operasi Aktual (menit) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="number" id="actualTime" min="0.01" step="any" placeholder="Contoh: 400"
+                                    class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="pt-3 flex flex-col sm:flex-row gap-2.5">
+                            <button type="submit" class="flex-1 bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-calculator"></i> Hitung dan Analisis
+                            </button>
+                            <button type="button" onclick="resetFormAndOutput()" class="sm:w-auto bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold text-sm py-3 px-4 rounded-xl transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-rotate-left"></i> Reset
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Formula Reference Mini Box -->
+                <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1">
+                    <p class="font-semibold text-slate-700"><i class="fa-solid fa-square-root-variable mr-1 text-blue-700"></i> Standar Acuan Perhitungan:</p>
+                    <p>• Efisiensi = (Waktu Standar Total ÷ Waktu Operasi Aktual) × 100%</p>
+                    <p>• Kategori: <span class="text-emerald-700 font-semibold">Baik (≥85%)</span> | <span class="text-amber-700 font-semibold">Cukup (70–84,99%)</span> | <span class="text-rose-700 font-semibold">Rendah (&lt;70%)</span></p>
+                </div>
+            </section>
+
+            <!-- Right Column: KPI Results & Charts -->
+            <section class="lg:col-span-7 space-y-6">
+                
+                <!-- Empty State Placeholder before calculation -->
+                <div id="emptyResultState" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-12 text-center flex flex-col items-center justify-center h-full min-h-[420px]">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-100 text-navy-800 flex items-center justify-center mb-4 border border-slate-200">
+                        <i class="fa-solid fa-chart-column text-2xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">Belum Ada Data Perhitungan</h3>
+                    <p class="text-sm text-slate-500 max-w-md mt-1.5 leading-relaxed">
+                        Silakan isi parameter produksi pada formulir di samping atau gunakan tombol <strong>"Isi Data Contoh (Skenario 1)"</strong> lalu klik <strong>"Hitung dan Analisis"</strong>.
+                    </p>
+                    <div class="mt-6 flex flex-wrap justify-center gap-2">
+                        <button type="button" onclick="loadScenario(1, true)" class="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-navy-800 border border-blue-200 rounded-xl text-xs font-semibold transition">
+                            <i class="fa-solid fa-bolt mr-1"></i> Jalankan Simulasi Skenario 1
+                        </button>
+                        <button type="button" onclick="loadScenario(2, true)" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-semibold transition">
+                            <i class="fa-solid fa-bolt mr-1"></i> Jalankan Simulasi Skenario 2
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Results Dashboard (Hidden until calculated) -->
+                <div id="resultsContainer" class="hidden space-y-6">
+                    
+                    <!-- Header Banner for Active Machine & PDF Export -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                                Hasil Evaluasi Produksi
+                            </span>
+                            <h2 id="resMachineName" class="text-xl font-extrabold text-slate-900 mt-1.5">-</h2>
+                            <p id="resTimestamp" class="text-xs text-slate-500 mt-0.5">-</p>
+                        </div>
+                        <button type="button" onclick="downloadSinglePDF()" class="bg-navy-900 hover:bg-blue-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0">
+                            <i class="fa-solid fa-file-pdf text-rose-400"></i> Unduh Laporan PDF
+                        </button>
+                    </div>
+
+                    <!-- KPI Statistic Cards Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                        
+                        <!-- Card 1: Efisiensi Produksi -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Efisiensi Produksi</span>
+                                <span id="resEfficiencyBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold">-</span>
+                            </div>
+                            <div class="my-2">
+                                <span id="resEfficiencyValue" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0%</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Target Optimal: <strong class="text-slate-700">≥ 85,00%</strong></p>
+                        </div>
+
+                        <!-- Card 2: Perbandingan Waktu -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Waktu Standar vs Aktual</span>
+                                <i class="fa-regular fa-clock text-blue-700"></i>
+                            </div>
+                            <div class="my-2 space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-500">Standar Total:</span>
+                                    <span id="resTotalStdTime" class="font-bold text-navy-800">0 menit</span>
+                                </div>
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-500">Operasi Aktual:</span>
+                                    <span id="resActualTime" class="font-bold text-slate-800">0 menit</span>
+                                </div>
+                            </div>
+                            <p id="resTimeDiffText" class="text-[11px] font-medium text-slate-500">Selisih: 0 menit</p>
+                        </div>
+
+                        <!-- Card 3: Produktivitas Aktual -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Produktivitas Aktual</span>
+                                <i class="fa-solid fa-gauge-high text-indigo-600"></i>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-xl sm:text-2xl font-extrabold text-slate-900" id="resProdPerHour">0 unit/jam</div>
+                                <div class="text-xs font-semibold text-slate-600 mt-0.5" id="resProdPerMin">0 unit/menit</div>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Laju output rata-rata mesin</p>
+                        </div>
+
+                        <!-- Card 4: Total Produk Dihasilkan -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-slate-500">Total Produk Dihasilkan</span>
+                                <i class="fa-solid fa-boxes-stacked text-slate-600"></i>
+                            </div>
+                            <div class="my-2">
+                                <span id="resTotalUnits" class="text-2xl font-extrabold text-slate-900">0</span>
+                                <span class="text-xs font-semibold text-slate-500 ml-1">unit</span>
+                            </div>
+                            <p class="text-[11px] text-slate-500">Total output kotor (100%)</p>
+                        </div>
+
+                        <!-- Card 5: Produk Baik -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/80 bg-emerald-50/20 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-emerald-800">Produk Baik (Good)</span>
+                                <span id="resGoodPct" class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-bold">0%</span>
+                            </div>
+                            <div class="my-2">
+                                <span id="resGoodUnits" class="text-2xl font-extrabold text-emerald-700">0</span>
+                                <span class="text-xs font-semibold text-emerald-700 ml-1">unit</span>
+                            </div>
+                            <p class="text-[11px] text-emerald-700/80">Memenuhi standar kualitas</p>
+                        </div>
+
+                        <!-- Card 6: Produk Cacat -->
+                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200/80 bg-rose-50/20 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-rose-800">Produk Cacat (Defect)</span>
+                                <span id="resDefectPct" class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">0%</span>
+                            </div>
+                            <div class="my-2">
+                                <span id="resDefectUnits" class="text-2xl font-extrabold text-rose-700">0</span>
+                                <span class="text-xs font-semibold text-rose-700 ml-1">unit</span>
+                            </div>
+                            <p class="text-[11px] text-rose-700/80">Reject / memerlukan rework</p>
+                        </div>
+
+                    </div>
+
+                    <!-- Comparison Bar Charts Section -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Time Comparison Chart -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                            <h3 class="text-sm font-bold text-slate-800 mb-1">Grafik Perbandingan Waktu (Menit)</h3>
+                            <p class="text-xs text-slate-500 mb-4">Waktu Standar Total vs Waktu Operasi Aktual</p>
+                            <div class="relative h-56 w-full">
+                                <canvas id="timeChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Quality Comparison Chart -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+                            <h3 class="text-sm font-bold text-slate-800 mb-1">Grafik Perbandingan Kualitas (Unit)</h3>
+                            <p class="text-xs text-slate-500 mb-4">Jumlah Produk Baik vs Jumlah Produk Cacat</p>
+                            <div class="relative h-56 w-full">
+                                <canvas id="qualityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+
+        <!-- Automatic Rule-Based Analysis & Engineering Recommendations Section -->
+        <section id="analysisSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-blue-900 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-robot"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Analisis & Rekomendasi Perbaikan Otomatis</h2>
+                        <p class="text-xs text-slate-500">Evaluasi berbasis aturan (Rule-Based System) untuk Teknik Mesin Produksi & Perawatan</p>
+                    </div>
+                </div>
+                <span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full self-start sm:self-auto">
+                    <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> Simulasi Logika Aturan JavaScript
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- A. Analisis Efisiensi -->
+                <div class="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200/90">
+                    <div class="flex items-center gap-2 text-navy-900 font-bold text-sm mb-2.5">
+                        <span class="w-6 h-6 rounded-md bg-blue-100 text-navy-800 flex items-center justify-center text-xs">A</span>
+                        <h3>Analisis Efisiensi Produksi</h3>
+                    </div>
+                    <p id="analysisEfficiencyText" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <!-- B. Analisis Kualitas -->
+                <div class="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200/90">
+                    <div class="flex items-center gap-2 text-navy-900 font-bold text-sm mb-2.5">
+                        <span class="w-6 h-6 rounded-md bg-emerald-100 text-emerald-800 flex items-center justify-center text-xs">B</span>
+                        <h3>Analisis Kualitas Produk</h3>
+                    </div>
+                    <p id="analysisQualityText" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <!-- C. Rekomendasi Perbaikan -->
+                <div class="bg-blue-50/50 rounded-xl p-4 sm:p-5 border border-blue-200/80">
+                    <div class="flex items-center gap-2 text-navy-900 font-bold text-sm mb-2.5">
+                        <span class="w-6 h-6 rounded-md bg-navy-800 text-white flex items-center justify-center text-xs">C</span>
+                        <h3>Rekomendasi Perbaikan Teknis</h3>
+                    </div>
+                    <ul id="recommendationList" class="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside leading-relaxed"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Session History Table Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900">Tabel Riwayat Perhitungan Sesi Ini</h2>
+                        <p class="text-xs text-slate-500">Data tersimpan sementara selama halaman terbuka untuk keperluan rekap laporan PDF</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button" onclick="downloadRecapPDF()" class="px-4 py-2 bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold rounded-xl shadow-xs transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-export"></i> Unduh Rekap PDF
+                    </button>
+                    <button type="button" onclick="openConfirmClearModal()" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-xl transition flex items-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Hapus Riwayat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm">
+                    <thead class="bg-slate-100 text-slate-700 font-semibold">
+                        <tr>
+                            <th class="px-4 py-3 whitespace-nowrap">No.</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Tanggal & Waktu</th>
+                            <th class="px-4 py-3 whitespace-nowrap">Nama Mesin / Lini</th>
+                            <th class="px-4 py-3 whitespace-nowrap text-right">Jml Produk</th>
+                            <th class="px-4 py-3 whitespace-nowrap text-right">Produk Cacat</th>
+                            <th class="px-4 py-3 whitespace-nowrap text-right">Efisiensi (%)</th>
+                            <th class="px-4 py-3 whitespace-nowrap text-right">Cacat (%)</th>
+                            <th class="px-4 py-3 whitespace-nowrap text-center">Status Efisiensi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="divide-y divide-slate-200 bg-white">
+                        <tr id="emptyHistoryRow">
+                            <td colspan="8" class="px-4 py-8 text-center text-slate-400 text-xs sm:text-sm">
+                                <i class="fa-regular fa-folder-open text-xl mb-1 block"></i>
+                                Belum ada riwayat perhitungan. Lakukan perhitungan untuk mencatat data secara otomatis.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-navy-950 text-slate-400 text-xs py-5 px-4 border-t border-slate-800 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p>© 2026 <strong class="text-slate-200">AI-Based Production Efficiency Calculator</strong> — Prototipe Praktikum D4 Teknik Mesin Produksi dan Perawatan.</p>
+            <p class="text-[11px] text-slate-500">Catatan: Fitur analisis & rekomendasi menggunakan logika otomatis berbasis aturan (Rule-Based JavaScript), bukan model AI eksternal.</p>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // =========================================================================
+        // 1. STATE & GLOBAL VARIABLES
+        // =========================================================================
+        let calculationHistory = []; // Menyimpan riwayat perhitungan selama sesi berlangsung
+        let latestResult = null;       // Menyimpan hasil perhitungan terbaru untuk laporan PDF tunggal
+        let timeChartInstance = null;  // Instance Chart.js untuk grafik waktu
+        let qualityChartInstance = null; // Instance Chart.js untuk grafik kualitas
+
+        // =========================================================================
+        // 2. HELPER & FORMATTING FUNCTIONS
+        // =========================================================================
+        function formatNumber(num, decimals = 2) {
+            return Number(num).toLocaleString('id-ID', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatInteger(num) {
+            return Number(num).toLocaleString('id-ID');
+        }
+
+        function getFormattedDateTime(dateObj = new Date()) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const day = pad(dateObj.getDate());
+            const month = pad(dateObj.getMonth() + 1);
+            const year = dateObj.getFullYear();
+            const hours = pad(dateObj.getHours());
+            const minutes = pad(dateObj.getMinutes());
+            const seconds = pad(dateObj.getSeconds());
+            return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // Custom Toast Notification (Menggantikan alert())
+        let toastTimeout = null;
+        function showNotification(title, message, type = 'info') {
+            const box = document.getElementById('notificationBox');
+            const content = document.getElementById('notificationContent');
+            const icon = document.getElementById('notificationIcon');
+            const titleEl = document.getElementById('notificationTitle');
+            const msgEl = document.getElementById('notificationMessage');
+
+            content.className = 'rounded-xl p-4 shadow-xl border flex items-start gap-3';
+            icon.className = 'fa-solid mt-0.5 text-lg';
+
+            if (type === 'success') {
+                content.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                icon.classList.add('fa-circle-check', 'text-emerald-600');
+            } else if (type === 'error') {
+                content.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                icon.classList.add('fa-circle-exclamation', 'text-rose-600');
+            } else {
+                content.classList.add('bg-blue-50', 'border-blue-200', 'text-navy-900');
+                icon.classList.add('fa-circle-info', 'text-blue-600');
+            }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            box.classList.remove('hidden');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                hideNotification();
+            }, 4000);
+        }
+
+        function hideNotification() {
+            document.getElementById('notificationBox').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 3. SAMPLE DATA SCENARIOS (SKENARIO PENGUJIAN)
+        // =========================================================================
+        function loadScenario(scenarioNumber, autoCalculate = false) {
+            document.getElementById('formErrorBox').classList.add('hidden');
+
+            if (scenarioNumber === 1) {
+                document.getElementById('machineName').value = 'Mesin Produksi A';
+                document.getElementById('totalProduced').value = 120;
+                document.getElementById('defectCount').value = 5;
+                document.getElementById('standardTime').value = 3;
+                document.getElementById('actualTime').value = 400;
+            } else if (scenarioNumber === 2) {
+                document.getElementById('machineName').value = 'Mesin Produksi B';
+                document.getElementById('totalProduced').value = 80;
+                document.getElementById('defectCount').value = 10;
+                document.getElementById('standardTime').value = 5;
+                document.getElementById('actualTime').value = 520;
+            }
+
+            if (autoCalculate) {
+                processCalculation();
+            } else {
+                showNotification(
+                    `Data Skenario ${scenarioNumber} Dimuat`,
+                    'Klik tombol "Hitung dan Analisis" untuk melihat hasil evaluasi.',
+                    'info'
+                );
+            }
+        }
+
+        // =========================================================================
+        // 4. VALIDATION & CALCULATION ENGINE
+        // =========================================================================
+        document.getElementById('productionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            processCalculation();
+        });
+
+        function validateInputs() {
+            const errors = [];
+            const machineName = document.getElementById('machineName').value.trim();
+            const rawProduced = document.getElementById('totalProduced').value.trim();
+            const rawDefect = document.getElementById('defectCount').value.trim();
+            const rawStdTime = document.getElementById('standardTime').value.trim();
+            const rawActualTime = document.getElementById('actualTime').value.trim();
+
+            if (!machineName) {
+                errors.push('Nama mesin / lini produksi wajib diisi.');
+            }
+
+            const totalProduced = Number(rawProduced);
+            const defectCount = Number(rawDefect);
+            const standardTime = Number(rawStdTime);
+            const actualTime = Number(rawActualTime);
+
+            if (rawProduced === '' || isNaN(totalProduced) || totalProduced <= 0 || !Number.isInteger(totalProduced)) {
+                errors.push('Jumlah produk yang dihasilkan harus berupa bilangan bulat lebih dari 0.');
+            }
+
+            if (rawDefect === '' || isNaN(defectCount) || defectCount < 0 || !Number.isInteger(defectCount)) {
+                errors.push('Jumlah produk cacat harus berupa bilangan bulat minimal 0.');
+            }
+
+            if (!isNaN(totalProduced) && !isNaN(defectCount) && totalProduced > 0 && defectCount > totalProduced) {
+                errors.push('Jumlah produk cacat tidak boleh melebihi jumlah produk yang dihasilkan.');
+            }
+
+            if (rawStdTime === '' || isNaN(standardTime) || standardTime <= 0) {
+                errors.push('Waktu standar per produk harus berupa angka lebih dari 0 menit.');
+            }
+
+            if (rawActualTime === '' || isNaN(actualTime) || actualTime <= 0) {
+                errors.push('Waktu operasi aktual harus berupa angka lebih dari 0 menit.');
+            }
+
+            return {
+                isValid: errors.length === 0,
+                errors,
+                data: {
+                    machineName,
+                    totalProduced,
+                    defectCount,
+                    standardTime,
+                    actualTime
+                }
+            };
+        }
+
+        function processCalculation() {
+            const validation = validateInputs();
+            const errorBox = document.getElementById('formErrorBox');
+            const errorList = document.getElementById('formErrorList');
+
+            if (!validation.isValid) {
+                errorList.innerHTML = validation.errors.map(err => `<li>${err}</li>`).join('');
+                errorBox.classList.remove('hidden');
+                showNotification('Validasi Gagal', 'Periksa kembali data input produksi Anda.', 'error');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            const { machineName, totalProduced, defectCount, standardTime, actualTime } = validation.data;
+
+            // A. Waktu Standar Total (menit)
+            const totalStandardTime = totalProduced * standardTime;
+
+            // B. Efisiensi Produksi (%)
+            const efficiency = (totalStandardTime / actualTime) * 100;
+
+            // Kategori Efisiensi
+            let efficiencyCategory = '';
+            let efficiencyColor = '';
+            if (efficiency >= 85) {
+                efficiencyCategory = 'Baik';
+                efficiencyColor = 'emerald';
+            } else if (efficiency >= 70) {
+                efficiencyCategory = 'Cukup';
+                efficiencyColor = 'amber';
+            } else {
+                efficiencyCategory = 'Rendah';
+                efficiencyColor = 'rose';
+            }
+
+            // C. Jumlah Produk Baik
+            const goodCount = totalProduced - defectCount;
+
+            // D. Persentase Produk Cacat (%)
+            const defectPercentage = (defectCount / totalProduced) * 100;
+
+            // E. Persentase Produk Baik (%) -> Dijamin berjumlah 100% dengan defectPercentage
+            const goodPercentage = 100 - defectPercentage;
+
+            // F. Produktivitas Aktual
+            const productivityPerMinute = totalProduced / actualTime;
+            const productivityPerHour = productivityPerMinute * 60;
+
+            // Selisih waktu (Waktu Aktual - Waktu Standar Total)
+            const timeDifference = actualTime - totalStandardTime;
+
+            // Generate Rule-Based Analysis & Recommendations
+            const analysis = generateRuleBasedAnalysis({
+                machineName,
+                totalProduced,
+                goodCount,
+                defectCount,
+                standardTime,
+                totalStandardTime,
+                actualTime,
+                timeDifference,
+                efficiency,
+                efficiencyCategory,
+                defectPercentage,
+                goodPercentage,
+                productivityPerMinute,
+                productivityPerHour
+            });
+
+            const timestamp = getFormattedDateTime();
+
+            // Simpan ke objek hasil terbaru
+            latestResult = {
+                timestamp,
+                machineName,
+                totalProduced,
+                goodCount,
+                defectCount,
+                standardTime,
+                totalStandardTime,
+                actualTime,
+                timeDifference,
+                efficiency,
+                efficiencyCategory,
+                efficiencyColor,
+                defectPercentage,
+                goodPercentage,
+                productivityPerMinute,
+                productivityPerHour,
+                analysis
+            };
+
+            // Tambahkan ke riwayat sesi
+            calculationHistory.push(latestResult);
+
+            // Perbarui Tampilan UI
+            updateDashboardUI(latestResult);
+            updateCharts(latestResult);
+            updateHistoryTable();
+
+            showNotification(
+                'Perhitungan Selesai',
+                `Analisis efisiensi untuk ${machineName} (${formatNumber(efficiency)}%) berhasil diperbarui.`,
+                'success'
+            );
+        }
+
+        // =========================================================================
+        // 5. RULE-BASED AUTOMATIC ANALYSIS & RECOMMENDATIONS
+        // =========================================================================
+        function generateRuleBasedAnalysis(data) {
+            const {
+                machineName, totalProduced, goodCount, defectCount,
+                totalStandardTime, actualTime, timeDifference,
+                efficiency, efficiencyCategory, defectPercentage, goodPercentage
+            } = data;
+
+            // A. Analisis Efisiensi Produksi
+            let efficiencyText = '';
+            const absDiff = formatNumber(Math.abs(timeDifference), 2);
+            const stdStr = formatNumber(totalStandardTime, 2);
+            const actStr = formatNumber(actualTime, 2);
+            const effStr = formatNumber(efficiency, 2);
+
+            if (efficiencyCategory === 'Baik') {
+                if (timeDifference <= 0) {
+                    efficiencyText = `Efisiensi produksi pada ${machineName} mencapai ${effStr}% dan masuk dalam kategori BAIK (≥ 85%). Waktu operasi aktual (${actStr} menit) lebih cepat atau sebanding dengan waktu standar total (${stdStr} menit), sehingga terdapat penghematan waktu sebesar ${absDiff} menit. Proses pemesinan/produksi berjalan sangat optimal tanpa pemborosan waktu yang berarti.`;
+                } else {
+                    efficiencyText = `Efisiensi produksi pada ${machineName} mencapai ${effStr}% dan masuk dalam kategori BAIK (≥ 85%). Meskipun waktu operasi aktual (${actStr} menit) sedikit lebih lama ${absDiff} menit dibandingkan waktu standar total (${stdStr} menit), kinerja lintasan produksi masih berada dalam batas toleransi operasional yang efisien.`;
+                }
+            } else if (efficiencyCategory === 'Cukup') {
+                efficiencyText = `Efisiensi produksi pada ${machineName} tercatat sebesar ${effStr}% dan berada pada kategori CUKUP (70% – 84,99%). Waktu operasi aktual (${actStr} menit) melebihi waktu standar total (${stdStr} menit) dengan selisih pemborosan waktu (time loss) sebesar ${absDiff} menit. Hal ini mengindikasikan adanya hambatan minor seperti waktu setup yang agak lama, minor stoppage, atau kecepatan siklus mesin yang belum optimal.`;
+            } else {
+                efficiencyText = `Efisiensi produksi pada ${machineName} hanya mencapai ${effStr}% sehingga masuk dalam kategori RENDAH (< 70%). Terjadi selisih pemborosan waktu yang signifikan sebesar ${absDiff} menit antara waktu aktual (${actStr} menit) dan waktu standar total (${stdStr} menit). Proses produksi mengalami inefisiensi tinggi akibat downtime mesin, kendala teknis peralatan, atau alur kerja operator yang tidak efektif.`;
+            }
+
+            // B. Analisis Kualitas Produk
+            let qualityText = '';
+            let qualityLevel = '';
+            const defPctStr = formatNumber(defectPercentage, 2);
+            const goodPctStr = formatNumber(goodPercentage, 2);
+
+            if (defectCount === 0) {
+                qualityLevel = 'Sangat Baik';
+                qualityText = `Kualitas produksi menunjukkan kondisi ZERO DEFECT (0% cacat). Seluruh ${formatInteger(totalProduced)} unit produk (${goodPctStr}%) memenuhi standar spesifikasi teknis. Tidak ada kerugian material maupun waktu akibat produk gagal.`;
+            } else if (defectPercentage <= 2.0) {
+                qualityLevel = 'Terkendali';
+                qualityText = `Dari total ${formatInteger(totalProduced)} unit yang diproduksi, terdapat ${formatInteger(defectCount)} unit produk cacat (${defPctStr}%) dan ${formatInteger(goodCount)} unit produk baik (${goodPctStr}%). Tingkat cacat masih tergolong rendah dan terkendali (≤ 2%), namun tetap mengurangi output efektif sebanyak ${formatInteger(defectCount)} unit.`;
+            } else if (defectPercentage <= 5.0) {
+                qualityLevel = 'Perlu Perhatian';
+                qualityText = `Terdapat ${formatInteger(defectCount)} unit produk cacat dari total ${formatInteger(totalProduced)} unit produksi, menghasilkan persentase cacat sebesar ${defPctStr}% (produk baik ${goodPctStr}%). Kondisi kualitas ini masuk kategori PERLU PERHATIAN karena mulai menggerus kapasitas produksi efektif dan meningkatkan biaya rework/scrap.`;
+            } else {
+                qualityLevel = 'Kritis';
+                qualityText = `Persentase produk cacat mencapai ${defPctStr}% (${formatInteger(defectCount)} unit cacat dari ${formatInteger(totalProduced)} unit), sehingga produk baik hanya ${formatInteger(goodCount)} unit (${goodPctStr}%). Kondisi kualitas berada pada tingkat KRITIS (> 5%), berdampak langsung pada tingginya pemborosan bahan baku, penurunan yield produksi, dan potensi keterlambatan pengiriman.`;
+            }
+
+            // C. Rekomendasi Perbaikan Dinamis (Berdasarkan kombinasi efisiensi & kualitas)
+            const recommendations = [];
+
+            // Rekomendasi berdasarkan Efisiensi
+            if (efficiencyCategory === 'Rendah') {
+                recommendations.push('Segera identifikasi dan kurangi downtime mesin (breakdown maupun menunggu material/tooling) menggunakan catatan log harian mesin.');
+                recommendations.push('Lakukan pemeriksaan menyeluruh dan perawatan korektif/preventif (TPM) pada komponen utama mesin penggerak dan transmisi.');
+                recommendations.push('Evaluasi metode kerja operator dan terapkan standar waktu setup cepat (SMED) untuk memangkas waktu non-produktif.');
+            } else if (efficiencyCategory === 'Cukup') {
+                recommendations.push('Optimalkan parameter pemotongan/setting mesin (kecepatan spindel, feeding, atau tekanan kerja) agar cycle time mendekati waktu standar.');
+                recommendations.push('Lakukan pemeriksaan dan perawatan berkala (preventive maintenance) untuk mencegah penurunan performa mesin.');
+                recommendations.push('Evaluasi gerakan kerja operator dan tata letak alat bantu di sekitar stasiun kerja untuk mengurangi waktu tunggu.');
+            } else {
+                recommendations.push('Pertahankan jadwal perawatan preventif (preventive maintenance) secara konsisten agar keandalan dan efisiensi mesin tetap stabil di atas 85%.');
+                recommendations.push('Dokumentasikan parameter setting mesin saat ini sebagai standar acuan (Standard Operating Parameter) untuk batch berikutnya.');
+            }
+
+            // Rekomendasi berdasarkan Kualitas
+            if (defectPercentage > 5.0) {
+                recommendations.push('Lakukan analisis akar masalah (Root Cause Analysis) menggunakan metode 5 Why atau Diagram Fishbone untuk menghentikan penyebab utama cacat.');
+                recommendations.push('Periksa keausan pahat/cetakan (tooling) dan kalibrasi alat ukur serta fixture pencekam benda kerja.');
+                recommendations.push('Perketat inspeksi bahan baku (incoming material) serta terapkan pengawasan kualitas di setiap tahapan proses (in-process inspection).');
+            } else if (defectPercentage > 2.0) {
+                recommendations.push('Tingkatkan pengawasan kualitas selama proses produksi (sampling berkala) terutama pada awal shift dan setelah pergantian tool.');
+                recommendations.push('Periksa kestabilan parameter mesin serta kualitas bahan baku yang masuk agar variasi dimensi/cacat dapat ditekan di bawah 2%.');
+                recommendations.push('Gunakan pendekatan sederhana 5 Why bersama operator untuk menelusuri penyebab munculnya cacat minor.');
+            } else if (defectCount > 0) {
+                recommendations.push('Catat jenis cacat yang muncul pada checksheet kualitas untuk memantau tren dan mencegah peningkatan rasio cacat.');
+            } else {
+                recommendations.push('Pertahankan prosedur pengendalian kualitas (Quality Control) dan kalibrasi instrumen ukur yang telah berjalan dengan baik.');
+            }
+
+            // Kesimpulan singkat untuk laporan PDF
+            const conclusion = `Berdasarkan evaluasi pada ${machineName}, tingkat efisiensi produksi sebesar ${effStr}% (${efficiencyCategory}) dengan tingkat kualitas produk baik sebesar ${goodPctStr}% (cacat ${defPctStr}%). ${
+                efficiencyCategory === 'Baik' && defectPercentage <= 2
+                    ? 'Secara keseluruhan performa lini produksi berjalan sangat baik dan perlu dipertahankan melalui perawatan rutin.'
+                    : 'Diperlukan tindakan perbaikan terfokus pada pengendalian waktu operasi dan/atau pencegahan cacat sesuai rekomendasi teknis di atas.'
+            }`;
+
+            return {
+                efficiencyText,
+                qualityText,
+                qualityLevel,
+                recommendations,
+                conclusion
+            };
+        }
+
+        // =========================================================================
+        // 6. UPDATE UI & CHARTS
+        // =========================================================================
+        function updateDashboardUI(res) {
+            document.getElementById('emptyResultState').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.remove('hidden');
+            document.getElementById('analysisSection').classList.remove('hidden');
+
+            // Header info
+            document.getElementById('resMachineName').textContent = res.machineName;
+            document.getElementById('resTimestamp').textContent = `Waktu Evaluasi: ${res.timestamp}`;
+
+            // Card 1: Efisiensi
+            document.getElementById('resEfficiencyValue').textContent = `${formatNumber(res.efficiency)}%`;
+            const badge = document.getElementById('resEfficiencyBadge');
+            badge.textContent = res.efficiencyCategory;
+            badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold ';
+            if (res.efficiencyColor === 'emerald') {
+                badge.classList.add('bg-emerald-100', 'text-emerald-800', 'border', 'border-emerald-200');
+            } else if (res.efficiencyColor === 'amber') {
+                badge.classList.add('bg-amber-100', 'text-amber-800', 'border', 'border-amber-200');
+            } else {
+                badge.classList.add('bg-rose-100', 'text-rose-800', 'border', 'border-rose-200');
+            }
+
+            // Card 2: Waktu
+            document.getElementById('resTotalStdTime').textContent = `${formatNumber(res.totalStandardTime)} menit`;
+            document.getElementById('resActualTime').textContent = `${formatNumber(res.actualTime)} menit`;
+            const diffEl = document.getElementById('resTimeDiffText');
+            if (res.timeDifference > 0) {
+                diffEl.textContent = `Selisih: +${formatNumber(res.timeDifference)} menit (lebih lama dari standar)`;
+                diffEl.className = 'text-[11px] font-medium text-amber-700';
+            } else if (res.timeDifference < 0) {
+                diffEl.textContent = `Selisih: ${formatNumber(res.timeDifference)} menit (lebih cepat dari standar)`;
+                diffEl.className = 'text-[11px] font-medium text-emerald-700';
+            } else {
+                diffEl.textContent = `Selisih: 0 menit (tepat sesuai waktu standar)`;
+                diffEl.className = 'text-[11px] font-medium text-blue-700';
+            }
+
+            // Card 3: Produktivitas
+            document.getElementById('resProdPerHour').textContent = `${formatNumber(res.productivityPerHour)} unit/jam`;
+            document.getElementById('resProdPerMin').textContent = `${formatNumber(res.productivityPerMinute, 3)} unit/menit`;
+
+            // Card 4, 5, 6: Kuantitas & Kualitas
+            document.getElementById('resTotalUnits').textContent = formatInteger(res.totalProduced);
+            document.getElementById('resGoodUnits').textContent = formatInteger(res.goodCount);
+            document.getElementById('resGoodPct').textContent = `${formatNumber(res.goodPercentage)}%`;
+            document.getElementById('resDefectUnits').textContent = formatInteger(res.defectCount);
+            document.getElementById('resDefectPct').textContent = `${formatNumber(res.defectPercentage)}%`;
+
+            // Analisis & Rekomendasi
+            document.getElementById('analysisEfficiencyText').textContent = res.analysis.efficiencyText;
+            document.getElementById('analysisQualityText').textContent = res.analysis.qualityText;
+            document.getElementById('recommendationList').innerHTML = res.analysis.recommendations
+                .map(rec => `<li>${rec}</li>`)
+                .join('');
+        }
+
+        // Plugin Chart.js agar background canvas selalu putih bersih saat di-export ke PDF
+        const whiteCanvasBackgroundPlugin = {
+            id: 'customCanvasBackgroundColor',
+            beforeDraw: (chart) => {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-over';
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, chart.width, chart.height);
+                ctx.restore();
+            }
+        };
+
+        function updateCharts(res) {
+            const timeCtx = document.getElementById('timeChart').getContext('2d');
+            const qualityCtx = document.getElementById('qualityChart').getContext('2d');
+
+            if (timeChartInstance) timeChartInstance.destroy();
+            if (qualityChartInstance) qualityChartInstance.destroy();
+
+            // Grafik 1: Waktu Standar Total vs Waktu Operasi Aktual
+            timeChartInstance = new Chart(timeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Waktu Standar Total', 'Waktu Operasi Aktual'],
+                    datasets: [{
+                        label: 'Durasi Waktu (Menit)',
+                        data: [res.totalStandardTime, res.actualTime],
+                        backgroundColor: ['#1e3a8a', '#f59e0b'],
+                        borderColor: ['#172554', '#d97706'],
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${formatNumber(ctx.parsed.y)} menit`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Menit', font: { size: 11, weight: 'bold' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, weight: '600' } }
+                        }
+                    }
+                },
+                plugins: [whiteCanvasBackgroundPlugin]
+            });
+
+            // Grafik 2: Produk Baik vs Produk Cacat
+            qualityChartInstance = new Chart(qualityCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Produk Baik (Good)', 'Produk Cacat (Defect)'],
+                    datasets: [{
+                        label: 'Jumlah Produk (Unit)',
+                        data: [res.goodCount, res.defectCount],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderColor: ['#059669', '#dc2626'],
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ` ${formatInteger(ctx.parsed.y)} unit`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Unit', font: { size: 11, weight: 'bold' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11, weight: '600' } }
+                        }
+                    }
+                },
+                plugins: [whiteCanvasBackgroundPlugin]
+            });
+        }
+
+        // =========================================================================
+        // 7. SESSION HISTORY TABLE & RESET CONTROLS
+        // =========================================================================
+        function updateHistoryTable() {
+            const tbody = document.getElementById('historyTableBody');
+
+            if (calculationHistory.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="emptyHistoryRow">
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-400 text-xs sm:text-sm">
+                            <i class="fa-regular fa-folder-open text-xl mb-1 block"></i>
+                            Belum ada riwayat perhitungan. Lakukan perhitungan untuk mencatat data secara otomatis.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = calculationHistory.map((item, idx) => {
+                let badgeClass = 'bg-rose-100 text-rose-800';
+                if (item.efficiencyColor === 'emerald') badgeClass = 'bg-emerald-100 text-emerald-800';
+                else if (item.efficiencyColor === 'amber') badgeClass = 'bg-amber-100 text-amber-800';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-4 py-3 font-medium text-slate-600">${idx + 1}</td>
+                        <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${item.timestamp}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(item.machineName)}</td>
+                        <td class="px-4 py-3 text-right text-slate-700">${formatInteger(item.totalProduced)}</td>
+                        <td class="px-4 py-3 text-right text-rose-600 font-medium">${formatInteger(item.defectCount)}</td>
+                        <td class="px-4 py-3 text-right font-bold text-navy-900">${formatNumber(item.efficiency)}%</td>
+                        <td class="px-4 py-3 text-right text-slate-700">${formatNumber(item.defectPercentage)}%</td>
+                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeClass}">
+                                ${item.efficiencyCategory}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function resetFormAndOutput() {
+            document.getElementById('productionForm').reset();
+            document.getElementById('formErrorBox').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.add('hidden');
+            document.getElementById('analysisSection').classList.add('hidden');
+            document.getElementById('emptyResultState').classList.remove('hidden');
+            latestResult = null;
+
+            showNotification('Form Direset', 'Form input dan tampilan hasil perhitungan telah dikosongkan.', 'info');
+        }
+
+        // Confirmation Modal Handlers
+        function openConfirmClearModal() {
+            if (calculationHistory.length === 0) {
+                showNotification('Riwayat Kosong', 'Tidak ada data riwayat perhitungan untuk dihapus.', 'info');
+                return;
+            }
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        document.getElementById('cancelClearBtn').addEventListener('click', () => {
+            document.getElementById('confirmModal').classList.add('hidden');
+        });
+
+        document.getElementById('confirmClearBtn').addEventListener('click', () => {
+            calculationHistory = [];
+            updateHistoryTable();
+            document.getElementById('confirmModal').classList.add('hidden');
+            showNotification('Riwayat Dihapus', 'Seluruh data riwayat perhitungan sesi ini telah dihapus.', 'success');
+        });
+
+        // =========================================================================
+        // 8. PDF EXPORT FEATURES (SINGLE REPORT & RECAP REPORT)
+        // =========================================================================
+        function downloadSinglePDF() {
+            if (!latestResult) {
+                showNotification('Data Belum Tersedia', 'Lakukan perhitungan terlebih dahulu sebelum mengunduh laporan PDF.', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15;
+            const contentWidth = pageWidth - margin * 2;
+            let yPos = 15;
+
+            // Helper pengecekan batas halaman
+            function checkPageBreak(neededHeight) {
+                if (yPos + neededHeight > pageHeight - 18) {
+                    doc.addPage();
+                    yPos = 18;
+                }
+            }
+
+            // Header Banner Navy Blue
+            doc.setFillColor(15, 23, 42); // Navy 900
+            doc.rect(0, 0, pageWidth, 30, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.text('AI-Based Production Efficiency Calculator', margin, 13);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(203, 213, 225);
+            doc.text('Laporan Evaluasi Efisiensi & Kualitas Produksi — D4 Teknik Mesin Produksi dan Perawatan', margin, 20);
+            doc.setFontSize(8.5);
+            doc.text(`Tanggal Pembuatan Laporan: ${getFormattedDateTime()}`, margin, 26);
+
+            yPos = 38;
+
+            // 3. Identitas Mesin/Lini Produksi
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('1. IDENTITAS MESIN / LINI PRODUKSI', margin, yPos);
+            yPos += 5;
+
+            doc.autoTable({
+                startY: yPos,
+                margin: { left: margin, right: margin },
+                theme: 'grid',
+                styles: { fontSize: 9, cellPadding: 2.5 },
+                headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+                body: [
+                    ['Nama Mesin / Lini Produksi', latestResult.machineName],
+                    ['Waktu Pengukuran / Evaluasi', latestResult.timestamp],
+                    ['Status Kategori Efisiensi', `${latestResult.efficiencyCategory.toUpperCase()} (${formatNumber(latestResult.efficiency)}%)`]
+                ],
+                columnStyles: { 0: { fontStyle: 'bold', cellWidth: 65 } }
+            });
+            yPos = doc.lastAutoTable.finalY + 7;
+
+            // 4, 5, 6, 7. Data Input & Hasil Perhitungan
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('2. DATA INPUT & RINGKASAN HASIL PERHITUNGAN', margin, yPos);
+            yPos += 5;
+
+            doc.autoTable({
+                startY: yPos,
+                margin: { left: margin, right: margin },
+                theme: 'striped',
+                styles: { fontSize: 8.8, cellPadding: 2.3 },
+                headStyles: { fillColor: [30, 58, 138], textColor: 255 },
+                head: [['Parameter Produksi', 'Nilai Hasil', 'Satuan / Keterangan']],
+                body: [
+                    ['Jumlah Produk Dihasilkan', formatInteger(latestResult.totalProduced), 'unit (Input Produksi)'],
+                    ['Jumlah Produk Cacat (Defect)', formatInteger(latestResult.defectCount), `unit (${formatNumber(latestResult.defectPercentage)}%)`],
+                    ['Jumlah Produk Baik (Good)', formatInteger(latestResult.goodCount), `unit (${formatNumber(latestResult.goodPercentage)}%)`],
+                    ['Waktu Standar per Produk', formatNumber(latestResult.standardTime), 'menit/unit'],
+                    ['Waktu Standar Total', formatNumber(latestResult.totalStandardTime), 'menit'],
+                    ['Waktu Operasi Aktual', formatNumber(latestResult.actualTime), 'menit'],
+                    ['Efisiensi Produksi', `${formatNumber(latestResult.efficiency)}%`, `Kategori: ${latestResult.efficiencyCategory}`],
+                    ['Produktivitas Aktual (per Menit)', formatNumber(latestResult.productivityPerMinute, 3), 'unit/menit'],
+                    ['Produktivitas Aktual (per Jam)', formatNumber(latestResult.productivityPerHour, 2), 'unit/jam']
+                ],
+                columnStyles: {
+                    0: { fontStyle: 'bold', cellWidth: 70 },
+                    1: { halign: 'right', cellWidth: 45 }
+                }
+            });
+            yPos = doc.lastAutoTable.finalY + 8;
+
+            // 8 & 9. Grafik Perbandingan
+            checkPageBreak(65);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('3. GRAFIK PERBANDINGAN WAKTU & KUALITAS PRODUKSI', margin, yPos);
+            yPos += 4;
+
+            const timeCanvas = document.getElementById('timeChart');
+            const qualityCanvas = document.getElementById('qualityChart');
+            const timeImg = timeCanvas.toDataURL('image/png', 1.0);
+            const qualityImg = qualityCanvas.toDataURL('image/png', 1.0);
+
+            const chartBoxWidth = (contentWidth - 6) / 2;
+            const chartBoxHeight = 52;
+
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(margin, yPos, chartBoxWidth, chartBoxHeight);
+            doc.addImage(timeImg, 'PNG', margin + 1, yPos + 1, chartBoxWidth - 2, chartBoxHeight - 2);
+
+            doc.rect(margin + chartBoxWidth + 6, yPos, chartBoxWidth, chartBoxHeight);
+            doc.addImage(qualityImg, 'PNG', margin + chartBoxWidth + 7, yPos + 1, chartBoxWidth - 2, chartBoxHeight - 2);
+
+            yPos += chartBoxHeight + 8;
+
+            // 10. Analisis Efisiensi dan Kualitas
+            checkPageBreak(45);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('4. ANALISIS EFISIENSI DAN KUALITAS PRODUKSI', margin, yPos);
+            yPos += 5;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.text('A. Analisis Efisiensi Produksi:', margin, yPos);
+            yPos += 4.5;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const effLines = doc.splitTextToSize(latestResult.analysis.efficiencyText, contentWidth);
+            checkPageBreak(effLines.length * 4.5 + 5);
+            doc.text(effLines, margin, yPos);
+            yPos += effLines.length * 4.5 + 4;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.text('B. Analisis Kualitas Produk:', margin, yPos);
+            yPos += 4.5;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const qualLines = doc.splitTextToSize(latestResult.analysis.qualityText, contentWidth);
+            checkPageBreak(qualLines.length * 4.5 + 5);
+            doc.text(qualLines, margin, yPos);
+            yPos += qualLines.length * 4.5 + 6;
+
+            // 11. Rekomendasi Perbaikan
+            checkPageBreak(35);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('5. REKOMENDASI PERBAIKAN TEKNIS', margin, yPos);
+            yPos += 5;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            latestResult.analysis.recommendations.forEach((rec) => {
+                const bulletLines = doc.splitTextToSize(`• ${rec}`, contentWidth - 2);
+                checkPageBreak(bulletLines.length * 4.5 + 2);
+                doc.text(bulletLines, margin + 1, yPos);
+                yPos += bulletLines.length * 4.5 + 1.5;
+            });
+            yPos += 4;
+
+            // 12. Kesimpulan Singkat
+            const concLines = doc.splitTextToSize(latestResult.analysis.conclusion, contentWidth - 6);
+            const boxHeight = concLines.length * 4.5 + 10;
+            checkPageBreak(boxHeight + 5);
+
+            doc.setFillColor(241, 245, 249);
+            doc.setDrawColor(148, 163, 184);
+            doc.roundedRect(margin, yPos, contentWidth, boxHeight, 2, 2, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text('6. KESIMPULAN SINGKAT', margin + 3, yPos + 5.5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.8);
+            doc.text(concLines, margin + 3, yPos + 10.5);
+
+            // Footer di setiap halaman PDF
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text(
+                    'Catatan: Analisis dihasilkan oleh simulasi berbasis aturan (Rule-Based System) — AI-Based Production Efficiency Calculator',
+                    margin,
+                    pageHeight - 8
+                );
+                doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - margin - 20, pageHeight - 8);
+            }
+
+            const safeMachineName = latestResult.machineName.replace(/[^a-zA-Z0-9_-]/g, '_');
+            doc.save(`Laporan_Efisiensi_${safeMachineName}.pdf`);
+            showNotification('Laporan PDF Diunduh', `Laporan lengkap untuk ${latestResult.machineName} berhasil dibuat.`, 'success');
+        }
+
+        function downloadRecapPDF() {
+            if (calculationHistory.length === 0) {
+                showNotification('Riwayat Kosong', 'Belum ada riwayat perhitungan untuk dibuatkan rekap PDF.', 'error');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4'); // Landscape untuk tabel rekap lebih luas
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15;
+
+            // Header Banner
+            doc.setFillColor(15, 23, 42);
+            doc.rect(0, 0, pageWidth, 28, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15);
+            doc.text('REKAPITULASI ANALISIS EFISIENSI & KUALITAS PRODUKSI', margin, 12);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(203, 213, 225);
+            doc.text(`AI-Based Production Efficiency Calculator | Dicetak pada: ${getFormattedDateTime()} | Total Sesi Pengujian: ${calculationHistory.length}`, margin, 20);
+
+            // Hitung Ringkasan Agregat
+            const totalRuns = calculationHistory.length;
+            const sumUnits = calculationHistory.reduce((acc, r) => acc + r.totalProduced, 0);
+            const sumDefects = calculationHistory.reduce((acc, r) => acc + r.defectCount, 0);
+            const avgEfficiency = calculationHistory.reduce((acc, r) => acc + r.efficiency, 0) / totalRuns;
+            const overallDefectPct = sumUnits > 0 ? (sumDefects / sumUnits) * 100 : 0;
+
+            let yPos = 35;
+            doc.setTextColor(15, 23, 42);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('1. TABEL REKAPITULASI HASIL PERHITUNGAN', margin, yPos);
+            yPos += 4;
+
+            const tableRows = calculationHistory.map((item, idx) => [
+                idx + 1,
+                item.timestamp,
+                item.machineName,
+                formatInteger(item.totalProduced),
+                formatInteger(item.goodCount),
+                formatInteger(item.defectCount),
+                `${formatNumber(item.totalStandardTime)} mnt`,
+                `${formatNumber(item.actualTime)} mnt`,
+                `${formatNumber(item.efficiency)}%`,
+                `${formatNumber(item.defectPercentage)}%`,
+                item.efficiencyCategory
+            ]);
+
+            doc.autoTable({
+                startY: yPos,
+                margin: { left: margin, right: margin },
+                theme: 'grid',
+                styles: { fontSize: 8.2, cellPadding: 2.2 },
+                headStyles: { fillColor: [30, 58, 138], textColor: 255, halign: 'center' },
+                head: [[
+                    'No', 'Tanggal & Waktu', 'Nama Mesin / Lini', 'Total Unit',
+                    'Produk Baik', 'Produk Cacat', 'Wkt Standar', 'Wkt Aktual',
+                    'Efisiensi', 'Cacat (%)', 'Status'
+                ]],
+                body: tableRows,
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 10 },
+                    3: { halign: 'right' },
+                    4: { halign: 'right' },
+                    5: { halign: 'right' },
+                    6: { halign: 'right' },
+                    7: { halign: 'right' },
+                    8: { halign: 'right', fontStyle: 'bold' },
+                    9: { halign: 'right' },
+                    10: { halign: 'center', fontStyle: 'bold' }
+                }
+            });
+
+            yPos = doc.lastAutoTable.finalY + 8;
+            if (yPos > pageHeight - 45) {
+                doc.addPage();
+                yPos = 20;
+            }
+
+            // Ringkasan Analisis Keseluruhan
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.text('2. RINGKASAN AGREGAT & EVALUASI KESELURUHAN', margin, yPos);
+            yPos += 5;
+
+            const summaryText = `Berdasarkan ${totalRuns} pengujian/perhitungan produksi yang tercatat, total output keseluruhan mencapai ${formatInteger(sumUnits)} unit dengan total produk cacat sebanyak ${formatInteger(sumDefects)} unit (rata-rata rasio cacat kumulatif ${formatNumber(overallDefectPct)}%). Rata-rata efisiensi produksi seluruh mesin/lini berada pada angka ${formatNumber(avgEfficiency)}%. ${
+                avgEfficiency >= 85
+                    ? 'Secara keseluruhan kinerja lini produksi berada pada kategori BAIK dan efisien.'
+                    : avgEfficiency >= 70
+                        ? 'Secara keseluruhan kinerja lini produksi berada pada kategori CUKUP sehingga masih memerlukan optimasi waktu siklus dan pengendalian kualitas.'
+                        : 'Secara keseluruhan kinerja lini produksi berada pada kategori RENDAH dan memerlukan evaluasi menyeluruh terhadap downtime mesin serta metode kerja.'
+            }`;
+
+            const summaryLines = doc.splitTextToSize(summaryText, pageWidth - margin * 2 - 6);
+            const boxH = summaryLines.length * 4.8 + 8;
+
+            doc.setFillColor(241, 245, 249);
+            doc.setDrawColor(148, 163, 184);
+            doc.roundedRect(margin, yPos, pageWidth - margin * 2, boxH, 2, 2, 'FD');
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.text(summaryLines, margin + 3, yPos + 6);
+
+            // Page numbers
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text('AI-Based Production Efficiency Calculator — Rekapitulasi Praktikum D4 Teknik Mesin Produksi & Perawatan', margin, pageHeight - 7);
+                doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - margin - 20, pageHeight - 7);
+            }
+
+            doc.save('Rekap_Laporan_Efisiensi_Produksi.pdf');
+            showNotification('Rekap PDF Diunduh', 'Dokumen rekapitulasi seluruh riwayat berhasil dibuat.', 'success');
+        }
+    </script>
+</body>
+</html>
